@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Dev Agent</title>
+    <style>
+        /* General body styling */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #000000; /* Black background */
+            color: #ffffff; /* White text */
+            margin: 0;
+            padding: 20px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #00ffea; /* Bright cyan header */
+        }
+
+        /* Prompt input */
+        #prompt-container {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        #prompt {
+            width: 60%;
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid #00ffea; /* Cyan border */
+            background-color: #111111; /* Very dark input */
+            color: #ffffff; /* White text */
+            font-size: 16px;
+        }
+
+        #generate-btn {
+            padding: 10px 20px;
+            margin-left: 10px;
+            border: none;
+            background-color: #ff5722; /* Bright orange */
+            color: #ffffff;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        #generate-btn:hover {
+            background-color: #e64a19;
+        }
+
+        /* Result boxes */
+        .result-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            justify-content: center;
+        }
+
+        .result-box {
+            background-color: #222222; /* Dark grey box */
+            border-radius: 10px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.5);
+            padding: 15px;
+            width: 300px;
+            min-height: 150px;
+            position: relative;
+            overflow-y: auto;
+            border: 1px solid #00ffea; /* Cyan border */
+            color: #ffffff;
+        }
+
+        .result-box h3 {
+            margin-top: 0;
+            color: #00ffea;
+            text-align: center;
+        }
+
+        .copy-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            padding: 5px 10px;
+            font-size: 12px;
+            cursor: pointer;
+            border: none;
+            background-color: #00bcd4; /* Bright blue */
+            color: #000000; /* Black text for contrast */
+            border-radius: 5px;
+            transition: background-color 0.3s;
+        }
+
+        .copy-btn:hover {
+            background-color: #0097a7;
+        }
+
+        pre {
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            color: #ffffff;
+        }
+    </style>
+</head>
+<body>
+    <h1>Dev Agent</h1>
+
+    <div id="prompt-container">
+        <input type="text" id="prompt" placeholder="Enter your prompt here...">
+        <button id="generate-btn">Generate</button>
+    </div>
+
+    <div class="result-container">
+        <div class="result-box">
+            <h3>Generated</h3>
+            <button class="copy-btn">Copy</button>
+            <pre id="generated-output">Waiting...</pre>
+        </div>
+
+        <div class="result-box">
+            <h3>Frontend</h3>
+            <button class="copy-btn">Copy</button>
+            <pre id="frontend-output">Waiting...</pre>
+        </div>
+
+        <div class="result-box">
+            <h3>Backend</h3>
+            <button class="copy-btn">Copy</button>
+            <pre id="backend-output">Waiting...</pre>
+        </div>
+
+        <div class="result-box">
+            <h3>Database</h3>
+            <button class="copy-btn">Copy</button>
+            <pre id="database-output">Waiting...</pre>
+        </div>
+    </div>
+
+    <script>
+        const generateBtn = document.getElementById('generate-btn');
+        const promptInput = document.getElementById('prompt');
+
+        const generatedOutput = document.getElementById('generated-output');
+        const frontendOutput = document.getElementById('frontend-output');
+        const backendOutput = document.getElementById('backend-output');
+        const databaseOutput = document.getElementById('database-output');
+
+        const copyButtons = document.querySelectorAll('.copy-btn');
+        copyButtons.forEach((btn, index) => {
+            btn.addEventListener('click', () => {
+                const preList = [generatedOutput, frontendOutput, backendOutput, databaseOutput];
+                navigator.clipboard.writeText(preList[index].innerText);
+                btn.innerText = "Copied!";
+                setTimeout(() => btn.innerText = "Copy", 1500);
+            });
+        });
+
+        generateBtn.addEventListener('click', () => {
+            const prompt = promptInput.value.trim();
+            if (!prompt) {
+                alert("Prompt cannot be empty!");
+                return;
+            }
+
+            fetch('/generate/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                    'X-CSRFToken': getCookie('csrftoken')
+                },
+                body: `prompt=${encodeURIComponent(prompt)}`
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.spec) {
+                    generatedOutput.textContent = data.spec.generated || "";
+                    frontendOutput.textContent = data.spec.frontend || "";
+                    backendOutput.textContent = data.spec.backend || "";
+                    databaseOutput.textContent = data.spec.database || "";
+                } else {
+                    alert("Error: " + (data.error || "Unknown error"));
+                }
+            })
+            .catch(err => alert("Request failed: " + err));
+        });
+
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let cookie of cookies) {
+                    cookie = cookie.trim();
+                    if (cookie.startsWith(name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+    </script>
+</body>
+</html>
